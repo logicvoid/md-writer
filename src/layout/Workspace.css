@@ -1,0 +1,18 @@
+.work { flex: 1; display: flex; min-height: 0; border-top: 1px solid var(--line); }
+.pane { display: flex; flex-direction: column; min-width: 0; }
+.pane.ed { background: var(--bg-2); }
+.mode-edit .pane.ed { flex: 1; }
+.pane.pv { flex: 1; background: var(--bg); }
+.pane-body { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+
+.ph { height: 36px; flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--line); background: var(--bg); min-width: 0; }
+.ph-title { display: flex; align-items: center; padding: 0 16px; color: var(--tx-2); font-size: 12.5px; }
+.ph-extra { margin-left: auto; display: flex; align-items: center; padding: 0 14px; flex: none; }
+
+.split { width: 5px; flex: none; background: var(--line); position: relative; cursor: col-resize; touch-action: none; }
+.split::after {
+  content: ""; position: absolute; left: 1px; top: 50%; width: 3px; height: 28px; margin-top: -14px;
+  border-radius: 2px; background: var(--tx-3);
+}
+.split:hover::after, .split.active::after { background: var(--amber); }
+.split.active { background: var(--amber-dim); }

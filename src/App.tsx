@@ -1,5 +1,7 @@
 import { useEffect } from "react";
+import { StatusBar } from "./app/StatusBar";
 import { TopBar } from "./app/TopBar";
+import { Workspace } from "./layout/Workspace";
 import { loadSettings, saveSettings } from "./settings/settings";
 import { registerShortcuts } from "./shortcuts";
 import { subscribeUiPersistence, useUi } from "./ui/uiStore";
@@ -32,6 +34,8 @@ export default function App() {
   return (
     <div className="app">
       <TopBar onOpen={() => {}} onSave={() => {}} recentSlot={null} />
+      <Workspace tabBar={null} editor={null} preview={null} previewHeaderExtra={null} />
+      <StatusBar dirty={false} line={1} col={1} words={0} lineEnding="crlf" />
     </div>
   );
 }
