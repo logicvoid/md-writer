@@ -1,4 +1,5 @@
 import type { Store } from "@tauri-apps/plugin-store";
+import { clampRatio } from "../layout/splitMath";
 import { inTauri } from "../platform";
 import type { Theme } from "../theme/theme";
 
@@ -21,8 +22,6 @@ export const DEFAULT_SETTINGS: Settings = {
   recent: [],
 };
 
-const MIN_RATIO = 0.2;
-const MAX_RATIO = 0.8;
 const MAX_RECENT = 10;
 const MODES: ViewMode[] = ["split", "edit", "preview"];
 
@@ -35,7 +34,7 @@ export function mergeSettings(raw: unknown): Settings {
     mode: MODES.includes(r.mode as ViewMode) ? (r.mode as ViewMode) : d.mode,
     splitRatio:
       typeof r.splitRatio === "number" && Number.isFinite(r.splitRatio)
-        ? Math.min(MAX_RATIO, Math.max(MIN_RATIO, r.splitRatio))
+        ? clampRatio(r.splitRatio)
         : d.splitRatio,
     syncScroll: typeof r.syncScroll === "boolean" ? r.syncScroll : d.syncScroll,
     recent: Array.isArray(r.recent)
