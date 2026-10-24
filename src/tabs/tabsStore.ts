@@ -34,7 +34,8 @@ interface TabsState {
   prev(): void;
   updateState(id: string, state: EditorState): void;
   setScroll(id: string, top: number): void;
-  markSaved(id: string, path: string, data: Pick<FileData, "hasBom" | "lineEnding">): void;
+  /** `doc` is the snapshot that was written; defaults to the current document. */
+  markSaved(id: string, path: string, data: Pick<FileData, "hasBom" | "lineEnding">, doc?: Text): void;
   remove(id: string): void;
 }
 
@@ -97,8 +98,8 @@ export const useTabs = create<TabsState>((set, get) => {
     updateState: (id, state) => patch(id, () => ({ state })),
     setScroll: (id, top) => patch(id, () => ({ scrollTop: top })),
 
-    markSaved(id, path, data) {
-      patch(id, (t) => ({ path, title: basename(path), savedDoc: t.state.doc, ...data }));
+    markSaved(id, path, data, doc) {
+      patch(id, (t) => ({ path, title: basename(path), savedDoc: doc ?? t.state.doc, ...data }));
     },
 
     remove(id) {
