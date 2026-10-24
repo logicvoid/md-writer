@@ -13,12 +13,16 @@ beforeEach(() => {
   useRecent.setState({ recent: [] });
 });
 
-test("button shows active tab title or a neutral label", () => {
+test("button names the most recent file other than the active tab", () => {
   const { rerender } = render(<RecentMenu />);
   expect(screen.getByRole("button", { name: /最近開啟/ })).toBeInTheDocument();
   useTabs.getState().openDoc("D:\\notes\\週報.md", { content: "", hasBom: false, lineEnding: "lf" });
+  useRecent.setState({ recent: ["D:\\notes\\週報.md"] });
   rerender(<RecentMenu />);
-  expect(screen.getByRole("button", { name: "最近：週報.md" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /最近開啟/ })).toBeInTheDocument();
+  useRecent.setState({ recent: ["d:/notes/週報.md", "D:\\notes\\設計筆記.md"] });
+  rerender(<RecentMenu />);
+  expect(screen.getByRole("button", { name: "最近：設計筆記.md" })).toBeInTheDocument();
 });
 
 test("recent menu lists name and folder, opens, has clear", async () => {

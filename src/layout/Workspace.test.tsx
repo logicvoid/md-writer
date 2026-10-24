@@ -30,6 +30,8 @@ test("edit mode does not mount preview, preview mode moves tab bar", () => {
   act(() => useUi.getState().setMode("preview"));
   expect(screen.queryByText("ED")).toBeNull();
   expect(screen.getByTestId("preview-pane")).toContainElement(screen.getByText("TABS"));
+  // Nothing to sync with when the editor is hidden.
+  expect(screen.queryByText("EXTRA")).toBeNull();
 });
 
 test("left pane width follows the ratio", () => {

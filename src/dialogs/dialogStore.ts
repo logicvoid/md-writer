@@ -47,9 +47,10 @@ export function confirmSave(fileName: string): Promise<SaveChoice> {
     title: `要儲存「${fileName}」的變更嗎？`,
     body: "不儲存的話，這次的修改會遺失。",
     buttons: [
-      { label: "取消", value: "cancel" },
-      { label: "不儲存", value: "discard" },
+      // Windows order: the primary action comes first.
       { label: "儲存", value: "save", primary: true },
+      { label: "不儲存", value: "discard" },
+      { label: "取消", value: "cancel" },
     ],
     cancelValue: "cancel",
   }) as Promise<SaveChoice>;

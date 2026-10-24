@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { basename, dirname } from "../lib/paths";
+import { basename, dirname, normalizePath } from "../lib/paths";
 import { useTabs } from "../tabs/tabsStore";
 import { openRecent } from "./fileActions";
 import { useRecent } from "./recent";
@@ -8,7 +8,9 @@ import "./RecentMenu.css";
 export function RecentMenu() {
   const recent = useRecent((s) => s.recent);
   const clear = useRecent((s) => s.clear);
-  const activeTitle = useTabs((s) => s.tabs.find((t) => t.id === s.activeId)?.title);
+  const activePath = useTabs((s) => s.tabs.find((t) => t.id === s.activeId)?.path ?? null);
+  // Name the most recent file that is not already in front of the user.
+  const label = recent.find((p) => !activePath || normalizePath(p) !== normalizePath(activePath));
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -39,7 +41,7 @@ export function RecentMenu() {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {activeTitle ? `最近：${activeTitle}` : "最近開啟"}
+        {label ? `最近：${basename(label)}` : "最近開啟"}
         <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3" /></svg>
       </button>
       {open && (

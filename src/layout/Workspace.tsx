@@ -32,7 +32,7 @@ export function Workspace({ tabBar, editor, preview, previewHeaderExtra }: Props
         <section className="pane pv" data-testid="preview-pane">
           <div className="ph">
             {mode === "preview" ? tabBar : <span className="ph-title">預覽</span>}
-            <span className="ph-extra">{previewHeaderExtra}</span>
+            {mode === "split" && <span className="ph-extra">{previewHeaderExtra}</span>}
           </div>
           <div className="pane-body">{preview}</div>
         </section>

@@ -31,7 +31,9 @@ const base = EditorView.theme({
 });
 
 const md = HighlightStyle.define([
-  { tag: t.heading, color: "var(--amber-tx)", fontWeight: "700" },
+  // Table headers carry the generic heading tag: bold text only. Amber is for real headings.
+  { tag: t.heading, color: "var(--tx-strong)", fontWeight: "700" },
+  { tag: [t.heading1, t.heading2, t.heading3, t.heading4, t.heading5, t.heading6], color: "var(--amber-tx)", fontWeight: "700" },
   { tag: t.strong, color: "var(--tx-strong)", fontWeight: "700" },
   { tag: t.emphasis, color: "var(--em)", fontStyle: "italic" },
   { tag: t.strikethrough, textDecoration: "line-through" },

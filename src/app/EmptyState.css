@@ -1,5 +1,5 @@
 .empty { flex: 1; display: grid; place-items: center; border-top: 1px solid var(--line); background: var(--bg); }
-.empty-inner { width: 360px; max-width: calc(100% - 32px); }
+.empty-inner { width: 360px; max-width: calc(100% - 32px); display: flex; flex-direction: column; align-items: center; text-align: center; }
 .empty-title { font-size: 15px; color: var(--tx-strong); font-weight: 600; margin-bottom: 14px; }
 .empty-actions { display: flex; gap: 8px; }
 .empty-actions button {
@@ -10,7 +10,7 @@
 .empty-actions button.primary { background: var(--amber-dim); color: var(--amber-tx); border-color: transparent; font-weight: 600; }
 .empty-actions kbd { font: 12px var(--mono); color: var(--tx-3); }
 .empty-actions .primary kbd { color: inherit; }
-.empty-recent { list-style: none; margin-top: 24px; border-top: 1px solid var(--line); padding-top: 10px; }
+.empty-recent { align-self: stretch; text-align: left; list-style: none; margin-top: 24px; border-top: 1px solid var(--line); padding-top: 10px; }
 .empty-recent button {
   display: flex; flex-direction: column; align-items: flex-start; width: 100%;
   padding: 6px 8px; margin: 0 -8px; border-radius: 5px; text-align: left;

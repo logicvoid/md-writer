@@ -1,6 +1,7 @@
 .dlg-backdrop {
   position: fixed; inset: 0; z-index: 100;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.55);
+  animation: dlg-fade 0.12s ease-out;
   display: grid; place-items: center;
 }
 .dlg {
@@ -8,7 +9,10 @@
   background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
   padding: 20px 20px 16px;
+  animation: dlg-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+@keyframes dlg-fade { from { opacity: 0; } }
+@keyframes dlg-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 .dlg h2 { font-size: 15px; font-weight: 600; color: var(--tx-strong); line-height: 1.5; margin-bottom: 6px; word-break: break-all; }
 .dlg p { font-size: 13px; color: var(--tx-2); line-height: 1.6; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }

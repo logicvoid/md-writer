@@ -148,6 +148,7 @@ export default function App() {
   return (
     <div className="app">
       <TopBar
+        hasDocument={!!tab}
         onOpen={() => void openWithDialog()}
         onSave={() => {
           if (tab) void save(tab.id);

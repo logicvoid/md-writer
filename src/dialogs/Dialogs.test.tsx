@@ -14,7 +14,7 @@ test("confirm dialog text, button order and default focus", async () => {
   const dialog = await screen.findByRole("dialog");
   expect(dialog).toHaveTextContent("要儲存「週報.md」的變更嗎？");
   expect(dialog).toHaveTextContent("不儲存的話，這次的修改會遺失。");
-  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["取消", "不儲存", "儲存"]);
+  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["儲存", "不儲存", "取消"]);
   expect(screen.getByRole("button", { name: "儲存" })).toHaveFocus();
   await userEvent.keyboard("{Enter}");
   await expect(p).resolves.toBe("save");

@@ -1,6 +1,21 @@
 /* Design tokens. Source of truth: design/explore-r2/src/b2.html — do not re-tune colors here. */
+/* Ubuntu Mono has a small x-height next to CJK glyphs; this alias enlarges its
+   Latin glyphs so mixed lines look even. CJK falls through to the system font. */
+@font-face {
+  font-family: "Editor Mono";
+  src: url("../../node_modules/@fontsource/ubuntu-mono/files/ubuntu-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  size-adjust: 112%;
+}
+@font-face {
+  font-family: "Editor Mono";
+  src: url("../../node_modules/@fontsource/ubuntu-mono/files/ubuntu-mono-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  size-adjust: 112%;
+}
+
 :root {
-  --mono: "Ubuntu Mono", Consolas, monospace;
+  --mono: "Editor Mono", "Ubuntu Mono", Consolas, "Microsoft JhengHei UI", monospace;
   --ui: "Segoe UI", "Noto Sans TC", "Microsoft JhengHei UI", sans-serif;
 }
 
@@ -36,3 +51,12 @@ body {
 button { font: inherit; color: inherit; background: none; border: 0; cursor: default; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
 .app { height: 100%; display: flex; flex-direction: column; }
+
+body, .bar, .ph, .pane, .status, .empty, .cm-editor, .cm-gutters, .seg, .theme {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+button { transition: background-color 0.12s ease, color 0.12s ease, opacity 0.12s ease; }
+button:disabled { opacity: 0.35; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

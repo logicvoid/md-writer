@@ -10,7 +10,9 @@
   position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; width: 340px;
   background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); padding: 4px;
+  animation: menu-in 0.14s ease-out; transform-origin: top left;
 }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
 .recent-item {
   display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%;
   padding: 6px 10px; border-radius: 5px; text-align: left;

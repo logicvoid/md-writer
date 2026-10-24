@@ -10,7 +10,7 @@ export const MODES: { id: ViewMode; label: string; shortcut: string }[] = [
   { id: "preview", label: "僅預覽", shortcut: "Ctrl+3" },
 ];
 
-export function ModeSwitch() {
+export function ModeSwitch({ disabled = false }: { disabled?: boolean }) {
   const mode = useUi((s) => s.mode);
   const setMode = useUi((s) => s.setMode);
   const hover = useHoverIntent<ViewMode>();
@@ -26,7 +26,15 @@ export function ModeSwitch() {
   };
 
   return (
-    <div className="seg" role="radiogroup" aria-label="檢視模式" onKeyDown={onKeyDown}>
+    <div
+      className="seg"
+      role="radiogroup"
+      aria-label="檢視模式"
+      aria-disabled={disabled}
+      onKeyDown={onKeyDown}
+      style={{ "--i": MODES.findIndex((m) => m.id === mode) } as React.CSSProperties}
+    >
+      <span className="thumb" aria-hidden="true" />
       {MODES.map((m, i) => {
         const Icon = MODE_ICONS[m.id];
         const on = m.id === mode;
@@ -41,6 +49,7 @@ export function ModeSwitch() {
             aria-checked={on}
             aria-label={`${m.label} ${m.shortcut}`}
             tabIndex={on ? 0 : -1}
+            disabled={disabled}
             onClick={() => setMode(m.id)}
             onMouseEnter={() => hover.enter(m.id)}
             onMouseLeave={hover.leave}

@@ -52,3 +52,17 @@
 .sync:hover { background: var(--bg-3); color: var(--tx); }
 .sync i { width: 6px; height: 6px; border-radius: 50%; background: var(--no); }
 .sync.on i { background: var(--ok); }
+
+/* Mermaid in the graphite language: flat rounded nodes, amber hairline, open arrows, no shadows. */
+.doc .mermaid-block svg * { filter: none !important; }
+.doc .mermaid-block svg .node rect,
+.doc .mermaid-block svg .node polygon,
+.doc .mermaid-block svg .node circle,
+.doc .mermaid-block svg .node path {
+  fill: transparent !important; stroke: var(--amber) !important; stroke-width: 1.5px !important;
+}
+.doc .mermaid-block svg .node rect { rx: 6px; ry: 6px; }
+.doc .mermaid-block svg .nodeLabel,
+.doc .mermaid-block svg .edgeLabel { color: var(--tx) !important; fill: var(--tx) !important; font-family: var(--ui) !important; }
+.doc .mermaid-block svg .flowchart-link { stroke: var(--tx-3) !important; stroke-width: 1.3px !important; }
+.doc .mermaid-block svg marker path { fill: none !important; stroke: var(--tx-3) !important; stroke-width: 1.3px !important; }
