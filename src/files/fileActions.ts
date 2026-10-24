@@ -1,8 +1,7 @@
 import { confirmSave, showError } from "../dialogs/dialogStore";
-import { basename, dirname } from "../lib/paths";
+import { basename } from "../lib/paths";
 import { isDirty, useTabs, type Tab } from "../tabs/tabsStore";
 import {
-  allowAssetDir,
   describeError,
   FileApiError,
   pickOpenPaths,
@@ -15,15 +14,6 @@ import { useRecent } from "./recent";
 const tabs = () => useTabs.getState();
 const findTab = (id: string) => tabs().tabs.find((t) => t.id === id);
 
-/** Image loading is best-effort; a folder that can't be allowed must not block opening the file. */
-async function allowFolder(path: string) {
-  try {
-    await allowAssetDir(dirname(path));
-  } catch {
-    /* preview just shows broken images */
-  }
-}
-
 async function openOne(path: string, fromRecent: boolean): Promise<void> {
   const existing = tabs().findByPath(path);
   if (existing) {
@@ -32,7 +22,6 @@ async function openOne(path: string, fromRecent: boolean): Promise<void> {
   }
   try {
     const data = await readTextFile(path);
-    await allowFolder(path);
     tabs().openDoc(path, data);
     useRecent.getState().add(path);
   } catch (e) {
@@ -77,10 +66,16 @@ async function writeTab(tab: Tab, path: string): Promise<boolean> {
 export async function saveAs(id: string): Promise<boolean> {
   const tab = findTab(id);
   if (!tab) return false;
-  const path = await pickSavePath(tab.title);
+  const path = await pickSavePath(tab.path ?? tab.title);
   if (!path) return false;
+  // Never leave two tabs on one file: a clean tab there is replaced, a dirty one blocks the save.
+  const other = tabs().findByPath(path);
+  if (other && other.id !== id && isDirty(other)) {
+    await showError(`「${other.title}」已在另一個分頁開啟，且有尚未儲存的修改。請先儲存或關閉那個分頁。`);
+    return false;
+  }
   if (!(await writeTab(tab, path))) return false;
-  await allowFolder(path);
+  if (other && other.id !== id) tabs().remove(other.id);
   useRecent.getState().add(path);
   return true;
 }

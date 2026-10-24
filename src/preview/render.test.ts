@@ -1,6 +1,8 @@
 import { renderMarkdown } from "./render";
 
-const opts = { baseDir: "D:\\筆記", toAssetUrl: (p: string) => "asset://localhost/" + encodeURIComponent(p) };
+const opts = { baseDir: "D:\\筆記" };
+const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
+const imgPath = (md: string, o = opts) => parse(renderMarkdown(md, o)).querySelector("img")?.getAttribute("data-path");
 
 test("block elements carry source line", () => {
   const html = renderMarkdown("# 標題\n\n段落\n\n- a\n- b", opts);
@@ -13,7 +15,7 @@ test("GFM table, strikethrough, task list", () => {
   const html = renderMarkdown("| a | b |\n|---|---|\n| 1 | 2 |\n\n~~x~~\n\n- [ ] todo\n- [x] done", opts);
   expect(html).toContain("<table");
   expect(html).toContain("<s>x</s>");
-  const boxes = new DOMParser().parseFromString(html, "text/html").querySelectorAll("input[type=checkbox]");
+  const boxes = parse(html).querySelectorAll("input[type=checkbox]");
   expect(boxes).toHaveLength(2);
   expect([...boxes].every((b) => b.hasAttribute("disabled"))).toBe(true);
   expect((boxes[0] as HTMLInputElement).checked).toBe(false);
@@ -31,7 +33,7 @@ test("unknown language is escaped, not highlighted", () => {
 
 test("mermaid fence becomes a placeholder with escaped source", () => {
   const html = renderMarkdown("```mermaid\nflowchart LR\n A-->B\n```", opts);
-  const div = new DOMParser().parseFromString(html, "text/html").querySelector(".mermaid-block")!;
+  const div = parse(html).querySelector(".mermaid-block")!;
   expect(div.getAttribute("data-line")).toBe("0");
   expect(decodeURIComponent(div.getAttribute("data-source")!)).toBe("flowchart LR\n A-->B\n");
 });
@@ -43,26 +45,38 @@ test("headings get slug ids for #anchor links", () => {
   expect(twice).toContain('id="a-2"');
 });
 
-test("relative image resolves against file folder, CJK and spaces encoded", () => {
-  // CommonMark needs <...> around a destination that contains spaces.
-  const html = renderMarkdown("![](<./圖 1.png>)", opts);
-  expect(html).toContain('src="asset://localhost/' + encodeURIComponent("D:\\筆記\\圖 1.png") + '"');
+test("local images carry their absolute path and no src until the folder scope allows them", () => {
+  const img = parse(renderMarkdown("![](<./圖 1.png>)", opts)).querySelector("img")!;
+  expect(img.getAttribute("data-path")).toBe("D:\\筆記\\圖 1.png");
+  expect(img.hasAttribute("src")).toBe(false);
+});
+
+test("bare spaces in an image path work like Typora", () => {
+  expect(imgPath("![](./圖 1.png)")).toBe("D:\\筆記\\圖 1.png");
+  expect(imgPath("前面 ![圖](../assets/my pic.png) 後面")).toBe("D:\\assets\\my pic.png");
+});
+
+test("bare-space rewrite leaves code and titled images alone", () => {
+  expect(renderMarkdown("```\n![](./圖 1.png)\n```", opts)).toContain("![](./圖 1.png)");
+  expect(renderMarkdown("`![](./a b.png)`", opts)).toContain("<code>![](./a b.png)</code>");
+  const titled = parse(renderMarkdown('![](a.png "說明")', opts)).querySelector("img")!;
+  expect(titled.getAttribute("title")).toBe("說明");
+  expect(titled.getAttribute("data-path")).toBe("D:\\筆記\\a.png");
 });
 
 test("percent-encoded relative image is decoded before resolving", () => {
-  const html = renderMarkdown("![](img/%E5%9C%96%201.png)", opts);
-  expect(html).toContain(encodeURIComponent("D:\\筆記\\img\\圖 1.png"));
+  expect(imgPath("![](img/%E5%9C%96%201.png)")).toBe("D:\\筆記\\img\\圖 1.png");
 });
 
 test("relative image in untitled doc stays unresolved", () => {
-  const html = renderMarkdown("![](a.png)", { ...opts, baseDir: null });
+  const html = renderMarkdown("![](a.png)", { baseDir: null });
   expect(html).toContain('class="img-unresolved"');
-  expect(html).not.toContain('src="a.png"');
+  expect(html).not.toContain("a.png\"");
 });
 
 test("remote and absolute images", () => {
   expect(renderMarkdown("![](https://x.org/a.png)", opts)).toContain('src="https://x.org/a.png"');
-  expect(renderMarkdown("![](C:\\pics\\a.png)", opts)).toContain(encodeURIComponent("C:\\pics\\a.png"));
+  expect(imgPath("![](C:\\pics\\a.png)")).toBe("C:\\pics\\a.png");
 });
 
 test("dangerous html is stripped", () => {
@@ -71,4 +85,12 @@ test("dangerous html is stripped", () => {
     opts,
   );
   expect(html).not.toMatch(/<script|onerror|href="javascript:/i);
+});
+
+test("forms, image maps and style blocks cannot reach the app", () => {
+  const html = renderMarkdown(
+    'text\n\n<style>.bar{display:none}</style>\n\n<form action="https://x.org"><input name=q><button>go</button><select></select><textarea></textarea></form>\n\n<map><area href="https://x.org"></map>',
+    opts,
+  );
+  expect(html).not.toMatch(/<style|<form|<button|<select|<textarea|<area/i);
 });

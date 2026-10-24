@@ -1,6 +1,6 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "./app/EmptyState";
 import { StatusBar } from "./app/StatusBar";
 import { TopBar } from "./app/TopBar";
@@ -18,13 +18,14 @@ import {
 } from "./files/fileActions";
 import { useRecent } from "./files/recent";
 import { RecentMenu } from "./files/RecentMenu";
+import { installUnloadGuard } from "./files/unloadGuard";
 import { Workspace } from "./layout/Workspace";
 import { dirname } from "./lib/paths";
 import { countWords } from "./lib/wordCount";
 import { inTauri } from "./platform";
 import { Preview, SyncScrollToggle } from "./preview/Preview";
 import { loadSettings, saveSettings } from "./settings/settings";
-import { registerShortcuts } from "./shortcuts";
+import { blockReloadKeys, registerShortcuts } from "./shortcuts";
 import { TabBar } from "./tabs/TabBar";
 import { isDirty, useTabs } from "./tabs/tabsStore";
 import { subscribeUiPersistence, useUi } from "./ui/uiStore";
@@ -62,11 +63,13 @@ function useStartup() {
 function useShortcuts() {
   useEffect(() => {
     const ui = useUi.getState;
+    const unblock = blockReloadKeys();
+    const unguard = installUnloadGuard();
     const withActive = (fn: (id: string) => unknown) => () => {
       const id = useTabs.getState().activeId;
       if (id) void fn(id);
     };
-    return registerShortcuts({
+    const unregister = registerShortcuts({
       "Ctrl+1": () => ui().setMode("split"),
       "Ctrl+2": () => ui().setMode("edit"),
       "Ctrl+3": () => ui().setMode("preview"),
@@ -79,6 +82,11 @@ function useShortcuts() {
       "Ctrl+Tab": () => useTabs.getState().next(),
       "Ctrl+Shift+Tab": () => useTabs.getState().prev(),
     });
+    return () => {
+      unregister();
+      unblock();
+      unguard();
+    };
   }, []);
 }
 
@@ -116,7 +124,6 @@ export default function App() {
 
   const tab = useTabs((s) => s.tabs.find((t) => t.id === s.activeId));
   const updateState = useTabs((s) => s.updateState);
-  const setScroll = useTabs((s) => s.setScroll);
   const syncScroll = useUi((s) => s.syncScroll);
   const [cursor, setCursor] = useState({ line: 1, col: 1 });
   const [previewReq, setPreviewReq] = useState<ScrollRequest>();
@@ -128,17 +135,6 @@ export default function App() {
   const countedText = useDebounced(text, WORD_COUNT_DELAY_MS);
   const words = useMemo(() => countWords(countedText), [countedText]);
   const title = windowTitle(tab);
-
-  // Scroll positions live in a ref while scrolling and are stored on the tab when switching away.
-  const lastScroll = useRef(0);
-  const prevId = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    if (prevId.current && prevId.current !== tab?.id) setScroll(prevId.current, lastScroll.current);
-    prevId.current = tab?.id;
-    lastScroll.current = tab?.scrollTop ?? 0;
-    // Only tab switches matter here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab?.id]);
 
   useEffect(() => {
     document.title = title;
@@ -160,12 +156,11 @@ export default function App() {
           tabBar={<TabBar />}
           editor={
             <Editor
+              docKey={tab.id}
               state={tab.state}
               onState={(s) => updateState(tab.id, s)}
               onCursor={(line, col) => setCursor({ line, col })}
-              scrollTop={tab.scrollTop}
-              onScroll={(top, line) => {
-                lastScroll.current = top;
+              onScroll={(line) => {
                 if (syncScroll) setPreviewReq({ line, id: Date.now() });
               }}
               scrollRequest={editorReq}

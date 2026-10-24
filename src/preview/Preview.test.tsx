@@ -1,13 +1,23 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { openExternal } from "../files/fileApi";
 import { Preview, SyncScrollToggle } from "./Preview";
 import { DEFAULT_SETTINGS } from "../settings/settings";
 import { useUi } from "../ui/uiStore";
 
+const files = vi.hoisted(() => ({ allowed: [] as string[][] }));
 vi.mock("../files/fileApi", () => ({
   openExternal: vi.fn(async () => {}),
-  toAssetUrl: (p: string) => p,
+  toAssetUrl: (p: string) => "asset://" + p,
+  allowAssetFiles: async (paths: string[]) => {
+    files.allowed.push(paths);
+  },
 }));
+
+test("local images are allowed one by one, then loaded", async () => {
+  render(<Preview docKey="1" text={"![](./圖 1.png)\n\n![](./圖 1.png)"} baseDir={"D:\\筆記"} onTopLine={() => {}} />);
+  await waitFor(() => expect(document.querySelector("img")?.getAttribute("src")).toBe("asset://D:\\筆記\\圖 1.png"));
+  expect(files.allowed).toEqual([["D:\\筆記\\圖 1.png"]]);
+});
 vi.mock("./mermaid", () => ({ renderMermaidBlocks: vi.fn(async () => {}) }));
 
 const noop = () => {};

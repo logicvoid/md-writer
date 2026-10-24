@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ScrollRequest } from "../editor/Editor";
-import { openExternal, toAssetUrl } from "../files/fileApi";
+import { allowAssetFiles, openExternal, toAssetUrl } from "../files/fileApi";
 import { useUi } from "../ui/uiStore";
 import { renderMermaidBlocks } from "./mermaid";
 import { renderMarkdown } from "./render";
-import { lineToOffset, offsetToLine, type Anchor } from "./scrollSync";
+import { createScrollGuard, lineToOffset, offsetToLine, type Anchor } from "./scrollSync";
 import "./Preview.css";
 
 const DEBOUNCE_MS = 120;
@@ -17,6 +17,24 @@ interface Props {
   scrollRequest?: ScrollRequest;
   /** 0-based, fractional source line at the top of the preview, reported when the user scrolls. */
   onTopLine: (line: number) => void;
+}
+
+// Files already opened to the asset protocol in this session.
+const allowedImages = new Set<string>();
+
+/** Local images arrive without src; allow exactly those files, then point src at them. */
+async function loadLocalImages(root: HTMLElement) {
+  const imgs = [...root.querySelectorAll<HTMLImageElement>("img[data-path]")];
+  const fresh = [...new Set(imgs.map((i) => i.dataset.path!))].filter((p) => !allowedImages.has(p));
+  if (fresh.length) {
+    try {
+      await allowAssetFiles(fresh);
+      fresh.forEach((p) => allowedImages.add(p));
+    } catch {
+      /* the images stay broken; the document itself still renders */
+    }
+  }
+  for (const img of imgs) if (img.isConnected) img.src = toAssetUrl(img.dataset.path!);
 }
 
 function collectAnchors(scroller: HTMLElement): Anchor[] {
@@ -38,16 +56,27 @@ export function Preview({ docKey, text, baseDir, scrollRequest, onTopLine }: Pro
   const syncScroll = useUi((s) => s.syncScroll);
   const scroller = useRef<HTMLDivElement>(null);
   const doc = useRef<HTMLElement>(null);
-  const ignoreScroll = useRef(false);
+  const guard = useRef(createScrollGuard()).current;
+  // Anchor positions are measured once and reused until layout changes.
+  const anchors = useRef<Anchor[] | null>(null);
   const lastKey = useRef(docKey);
-  const latest = useRef({ text, baseDir, theme });
-  latest.current = { text, baseDir, theme };
+  const frame = useRef(0);
+  const latest = useRef({ text, baseDir, theme, onTopLine });
+  latest.current = { text, baseDir, theme, onTopLine };
+
+  const invalidate = () => {
+    anchors.current = null;
+  };
+  const getAnchors = () => (anchors.current ??= scroller.current ? collectAnchors(scroller.current) : []);
 
   const paint = () => {
     const { text, baseDir, theme } = latest.current;
-    if (!doc.current) return;
-    doc.current.innerHTML = renderMarkdown(text, { baseDir, toAssetUrl });
-    void renderMermaidBlocks(doc.current, theme);
+    const root = doc.current;
+    if (!root) return;
+    root.innerHTML = renderMarkdown(text, { baseDir });
+    invalidate();
+    void loadLocalImages(root);
+    void renderMermaidBlocks(root, theme).then(invalidate, invalidate);
   };
 
   // First paint and document switches are immediate; edits wait for a 120ms pause.
@@ -63,23 +92,38 @@ export function Preview({ docKey, text, baseDir, scrollRequest, onTopLine }: Pro
   }, [text, baseDir, docKey]);
 
   useEffect(() => {
-    if (doc.current) void renderMermaidBlocks(doc.current, theme);
+    if (doc.current) void renderMermaidBlocks(doc.current, theme).then(invalidate, invalidate);
   }, [theme]);
+
+  // Images finishing and pane resizes move blocks around.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    el.addEventListener("load", invalidate, true);
+    const ro = new ResizeObserver(invalidate);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("load", invalidate, true);
+      ro.disconnect();
+      cancelAnimationFrame(frame.current);
+    };
+  }, []);
 
   useEffect(() => {
     const el = scroller.current;
     if (!el || !scrollRequest || !syncScroll) return;
-    ignoreScroll.current = true;
-    el.scrollTop = lineToOffset(collectAnchors(el), scrollRequest.line);
+    guard.markProgrammatic();
+    el.scrollTop = lineToOffset(getAnchors(), scrollRequest.line);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scrollRequest, syncScroll]);
 
   const onScroll = () => {
-    if (ignoreScroll.current) {
-      ignoreScroll.current = false;
-      return;
-    }
-    const el = scroller.current;
-    if (el && syncScroll) onTopLine(offsetToLine(collectAnchors(el), el.scrollTop));
+    if (!syncScroll || !guard.shouldReport()) return;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      const el = scroller.current;
+      if (el) latest.current.onTopLine(offsetToLine(getAnchors(), el.scrollTop));
+    });
   };
 
   const onClick = (e: React.MouseEvent) => {
@@ -95,8 +139,17 @@ export function Preview({ docKey, text, baseDir, scrollRequest, onTopLine }: Pro
     }
   };
 
+  const markUser = () => guard.markUser();
   return (
-    <div className="preview-scroll" ref={scroller} onScroll={onScroll} onClick={onClick}>
+    <div
+      className="preview-scroll"
+      ref={scroller}
+      onScroll={onScroll}
+      onClick={onClick}
+      onWheel={markUser}
+      onPointerDown={markUser}
+      onKeyDown={markUser}
+    >
       <article className="doc" ref={doc} />
     </div>
   );

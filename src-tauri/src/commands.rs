@@ -18,10 +18,12 @@ pub async fn write_text_file(
     atomic_write(Path::new(&path), &encode(&content, has_bom, line_ending))
 }
 
-/// Opens `dir` (recursively) to the asset protocol so the preview can show local images.
+/// Lets the preview load exactly these image files through the asset protocol.
 #[tauri::command]
-pub async fn allow_asset_dir(app: AppHandle, dir: String) -> Result<(), FileError> {
-    app.asset_protocol_scope()
-        .allow_directory(&dir, true)
-        .map_err(|e| FileError::Other(e.to_string()))
+pub async fn allow_asset_files(app: AppHandle, files: Vec<String>) -> Result<(), FileError> {
+    let scope = app.asset_protocol_scope();
+    for f in files {
+        scope.allow_file(&f).map_err(|e| FileError::Other(e.to_string()))?;
+    }
+    Ok(())
 }

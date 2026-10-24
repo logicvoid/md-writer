@@ -47,9 +47,9 @@ export function writeTextFile(path: string, data: FileData): Promise<void> {
   return call("write_text_file", { path, content: data.content, hasBom: data.hasBom, lineEnding: data.lineEnding });
 }
 
-/** Lets the preview load images from this folder (and below) through the asset protocol. */
-export function allowAssetDir(dir: string): Promise<void> {
-  return inTauri() ? call("allow_asset_dir", { dir }) : Promise.resolve();
+/** Lets the preview load exactly these image files through the asset protocol. */
+export function allowAssetFiles(files: string[]): Promise<void> {
+  return inTauri() && files.length ? call("allow_asset_files", { files }) : Promise.resolve();
 }
 
 /** URL the webview can load a local file from (the folder must be allowed first). */
@@ -80,10 +80,11 @@ export async function pickOpenPaths(): Promise<string[]> {
   return Array.isArray(picked) ? picked : [picked];
 }
 
-export async function pickSavePath(defaultName: string): Promise<string | null> {
+/** `defaultPath` is the current path (dialog opens in its folder) or, for untitled tabs, a file name. */
+export async function pickSavePath(defaultPath: string): Promise<string | null> {
   if (!inTauri()) return null;
   const { save } = await import("@tauri-apps/plugin-dialog");
-  const name = /\.(md|markdown|txt)$/i.test(defaultName) ? defaultName : `${defaultName}.md`;
+  const name = /\.(md|markdown|txt)$/i.test(defaultPath) ? defaultPath : `${defaultPath}.md`;
   return (await save({ defaultPath: name, filters: MD_FILTERS })) ?? null;
 }
 

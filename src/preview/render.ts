@@ -23,7 +23,6 @@ import { joinPath } from "../lib/paths";
 export interface RenderOptions {
   /** Folder of the open file; null for untitled documents. */
   baseDir: string | null;
-  toAssetUrl: (absPath: string) => string;
 }
 
 for (const [name, lang] of Object.entries({
@@ -91,33 +90,61 @@ const REMOTE = /^(?:https?:|data:|blob:|asset:)/i;
 const ABSOLUTE = /^(?:[a-zA-Z]:[\\/]|\\\\|\/)/;
 
 // The active options for the current render call (renderMarkdown is synchronous).
-let current: RenderOptions = { baseDir: null, toAssetUrl: (p) => p };
+let current: RenderOptions = { baseDir: null };
 
 const defaultImage = md.renderer.rules.image!;
 md.renderer.rules.image = (tokens, idx, options, env, self) => {
   const tok = tokens[idx];
   const src = String(tok.attrGet("src") ?? "");
   if (!REMOTE.test(src)) {
+    // Local images get no src here: the preview first allows exactly these files
+    // in the asset scope, then points src at them.
+    tok.attrs = tok.attrs?.filter(([name]) => name !== "src") ?? null;
     const path = safeDecode(src);
-    if (ABSOLUTE.test(path)) {
-      tok.attrSet("src", current.toAssetUrl(path));
-    } else if (current.baseDir) {
-      tok.attrSet("src", current.toAssetUrl(joinPath(current.baseDir, path)));
-    } else {
-      tok.attrSet("src", "");
-      tok.attrJoin("class", "img-unresolved");
-    }
+    if (ABSOLUTE.test(path)) tok.attrSet("data-path", path);
+    else if (current.baseDir) tok.attrSet("data-path", joinPath(current.baseDir, path));
+    else tok.attrJoin("class", "img-unresolved");
   }
   return defaultImage(tokens, idx, options, env, self);
 };
+
+// Typora-style ![](./my pic.png): CommonMark needs <...> around a destination with
+// spaces, so add them. Titled images (quotes), fenced code and inline code are left alone.
+const BARE_IMAGE = /!\[([^\]\n]*)\]\(([^()<>"'\n]*\s[^()<>"'\n]*)\)/g;
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+
+function wrapBareImagePaths(source: string): string {
+  if (!source.includes("![")) return source;
+  let fence: string | null = null;
+  return source
+    .split("\n")
+    .map((line) => {
+      const f = FENCE.exec(line)?.[1];
+      if (f && (!fence || (f[0] === fence[0] && f.length >= fence.length))) {
+        fence = fence ? null : f;
+        return line;
+      }
+      if (fence || !line.includes("![")) return line;
+      // Odd parts are inline code spans.
+      return line
+        .split(/(`+[^`]*`+)/)
+        .map((part, i) => (i % 2 ? part : part.replace(BARE_IMAGE, (_, alt, dest) => `![${alt}](<${dest.trim()}>)`)))
+        .join("");
+    })
+    .join("\n");
+}
+
+// Tags that could navigate or restyle the app itself, not just the document.
+const FORBID_TAGS = ["style", "form", "button", "select", "textarea", "area"];
 
 const ALLOWED_URI = /^(?:(?:https?|mailto|tel|asset):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i;
 
 export function renderMarkdown(source: string, opts: RenderOptions): string {
   current = opts;
-  const html = md.render(source);
+  const html = md.render(wrapBareImagePaths(source));
   return DOMPurify.sanitize(html, {
-    ADD_ATTR: ["data-line", "data-source"],
+    ADD_ATTR: ["data-line", "data-source", "data-path"],
+    FORBID_TAGS,
     ALLOWED_URI_REGEXP: ALLOWED_URI,
   });
 }

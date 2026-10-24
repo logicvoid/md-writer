@@ -1,4 +1,4 @@
-.preview-scroll { flex: 1; min-height: 0; overflow: auto; user-select: text; }
+.preview-scroll { flex: 1; min-height: 0; overflow: auto; user-select: text; overflow-anchor: none; }
 .mode-preview .doc { margin: 0 auto; }
 
 .doc { padding: 24px 40px 48px; font: 15px/1.8 var(--ui); color: var(--tx); max-width: 760px; }

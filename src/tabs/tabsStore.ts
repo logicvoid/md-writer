@@ -14,7 +14,6 @@ export interface Tab {
   savedDoc: Text;
   hasBom: boolean;
   lineEnding: LineEnding;
-  scrollTop: number;
 }
 
 export function isDirty(t: Tab): boolean {
@@ -33,7 +32,6 @@ interface TabsState {
   next(): void;
   prev(): void;
   updateState(id: string, state: EditorState): void;
-  setScroll(id: string, top: number): void;
   /** `doc` is the snapshot that was written; defaults to the current document. */
   markSaved(id: string, path: string, data: Pick<FileData, "hasBom" | "lineEnding">, doc?: Text): void;
   remove(id: string): void;
@@ -49,7 +47,6 @@ function makeTab(path: string | null, title: string, data: FileData): Tab {
     savedDoc: state.doc,
     hasBom: data.hasBom,
     lineEnding: data.lineEnding,
-    scrollTop: 0,
   };
 }
 
@@ -96,7 +93,6 @@ export const useTabs = create<TabsState>((set, get) => {
     next: () => step(1),
     prev: () => step(-1),
     updateState: (id, state) => patch(id, () => ({ state })),
-    setScroll: (id, top) => patch(id, () => ({ scrollTop: top })),
 
     markSaved(id, path, data, doc) {
       patch(id, (t) => ({ path, title: basename(path), savedDoc: doc ?? t.state.doc, ...data }));

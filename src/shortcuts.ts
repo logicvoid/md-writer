@@ -22,3 +22,17 @@ export function registerShortcuts(map: Record<string, Handler>): () => void {
   window.addEventListener("keydown", onKey, true);
   return () => window.removeEventListener("keydown", onKey, true);
 }
+
+const RELOAD = new Set(["F5", "Ctrl+F5", "Shift+F5", "Ctrl+R", "Ctrl+Shift+R"]);
+
+/**
+ * WebView2 reloads the page on F5 / Ctrl+R even in release builds, which would
+ * drop every unsaved tab without asking. Swallow those keys.
+ */
+export function blockReloadKeys(): () => void {
+  const onKey = (e: KeyboardEvent) => {
+    if (RELOAD.has(comboOf(e))) e.preventDefault();
+  };
+  window.addEventListener("keydown", onKey, true);
+  return () => window.removeEventListener("keydown", onKey, true);
+}

@@ -17,7 +17,6 @@ import { useRecent } from "./recent";
 const api = vi.hoisted(() => ({
   readTextFile: vi.fn(),
   writeTextFile: vi.fn(),
-  allowAssetDir: vi.fn(),
   pickOpenPaths: vi.fn(),
   pickSavePath: vi.fn(),
   confirmSave: vi.fn(),
@@ -27,7 +26,6 @@ vi.mock("./fileApi", async (orig) => ({
   ...(await orig<typeof import("./fileApi")>()),
   readTextFile: async (p: string) => api.readTextFile(p),
   writeTextFile: async (p: string, d: unknown) => api.writeTextFile(p, d),
-  allowAssetDir: async (d: string) => api.allowAssetDir(d),
   pickOpenPaths: async () => api.pickOpenPaths(),
   pickSavePath: async (n: string) => api.pickSavePath(n),
 }));
@@ -60,8 +58,34 @@ test("save on untitled goes through Save As", async () => {
   expect(api.pickSavePath).toHaveBeenCalledWith("未命名-1");
   expect(api.writeTextFile).toHaveBeenCalledWith("D:\\x\\a.md", { content: "", lineEnding: "crlf", hasBom: false });
   expect(tab(id).title).toBe("a.md");
-  expect(api.allowAssetDir).toHaveBeenCalledWith("D:\\x");
   expect(useRecent.getState().recent).toEqual(["D:\\x\\a.md"]);
+});
+
+test("Save As onto a file open in a clean tab replaces that tab", async () => {
+  const other = useTabs.getState().openDoc("D:\\a.md", { content: "old", hasBom: false, lineEnding: "lf" });
+  api.pickSavePath = vi.fn(() => "d:/A.md");
+  const id = useTabs.getState().newUntitled();
+  expect(await saveAs(id)).toBe(true);
+  expect(tabs().map((t) => t.id)).toEqual([id]);
+  expect(useTabs.getState().findByPath("D:\\a.md")?.id).toBe(id);
+  expect(tabs().some((t) => t.id === other)).toBe(false);
+});
+
+test("Save As onto a file open with unsaved changes is refused", async () => {
+  openDirtyTab("D:\\a.md");
+  api.pickSavePath = vi.fn(() => "D:\\a.md");
+  const id = useTabs.getState().newUntitled();
+  expect(await saveAs(id)).toBe(false);
+  expect(api.writeTextFile).not.toHaveBeenCalled();
+  expect(api.showError).toHaveBeenCalledWith("「a.md」已在另一個分頁開啟，且有尚未儲存的修改。請先儲存或關閉那個分頁。");
+  expect(tab(id).path).toBeNull();
+});
+
+test("Save As starts in the file's current folder", async () => {
+  const id = useTabs.getState().openDoc("D:\\notes\\a.md", { content: "", hasBom: false, lineEnding: "lf" });
+  api.pickSavePath = vi.fn(() => null);
+  await saveAs(id);
+  expect(api.pickSavePath).toHaveBeenCalledWith("D:\\notes\\a.md");
 });
 
 test("cancelled Save As changes nothing", async () => {
@@ -139,11 +163,10 @@ test("confirmCloseAll with nothing dirty is true without asking", async () => {
   expect(api.confirmSave).not.toHaveBeenCalled();
 });
 
-test("openPaths opens, allows the folder, records recent", async () => {
+test("openPaths opens and records recent", async () => {
   await openPaths(["D:\\筆記\\週報 v2.md"]);
   expect(tabs()).toHaveLength(1);
   expect(tabs()[0].title).toBe("週報 v2.md");
-  expect(api.allowAssetDir).toHaveBeenCalledWith("D:\\筆記");
   expect(useRecent.getState().recent).toEqual(["D:\\筆記\\週報 v2.md"]);
 });
 

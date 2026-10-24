@@ -90,9 +90,3 @@ test("next/prev wrap around", () => {
   s().prev();
   expect(s().activeId).toBe(b);
 });
-
-test("setScroll stores per-tab scroll position", () => {
-  const a = s().openDoc("a.md", file(""));
-  s().setScroll(a, 120);
-  expect(tab(a).scrollTop).toBe(120);
-});

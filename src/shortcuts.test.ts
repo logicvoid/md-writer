@@ -1,4 +1,20 @@
-import { registerShortcuts } from "./shortcuts";
+import { blockReloadKeys, registerShortcuts } from "./shortcuts";
+
+test("reload keys are swallowed so unsaved tabs can't be lost to a page reload", () => {
+  const off = blockReloadKeys();
+  for (const init of [
+    { key: "F5" },
+    { key: "F5", ctrlKey: true },
+    { key: "F5", shiftKey: true },
+    { key: "r", ctrlKey: true },
+    { key: "R", ctrlKey: true, shiftKey: true },
+  ]) {
+    expect(press(init).defaultPrevented).toBe(true);
+  }
+  expect(press({ key: "r" }).defaultPrevented).toBe(false);
+  off();
+  expect(press({ key: "F5" }).defaultPrevented).toBe(false);
+});
 
 function press(init: KeyboardEventInit) {
   const ev = new KeyboardEvent("keydown", { cancelable: true, bubbles: true, ...init });
