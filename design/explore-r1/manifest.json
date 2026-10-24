@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "lang": "zh",
+  "round": "01",
+  "nativeViewport": "1440x900",
+  "candidates": [
+    {
+      "id": "a-galley",
+      "source": "a-galley.html",
+      "name": "A 校樣紅筆",
+      "concept": "像在稿紙上寫、在印好的校樣上看：預覽是一張置中的白紙，紅筆只標出你現在在哪。",
+      "typography": "編輯 Consolas 14px；預覽 Georgia + 思源宋體 16px；介面 Segoe UI 13px",
+      "palette": ["#FBFBF8", "#ECECE7", "#1B1B1A", "#C8402A", "#DADAD3"],
+      "traits": ["工具列文字+圖示", "模式切換用底線標示", "分頁獨立一列", "預覽像印好的一頁紙", "底部狀態列"]
+    },
+    {
+      "id": "b-graphite",
+      "source": "b-graphite.html",
+      "name": "B 石墨工作台",
+      "concept": "深夜寫作的檯燈：深灰石墨底，琥珀色只亮在游標、標題和目前的模式上。",
+      "typography": "編輯 Ubuntu Mono 15px；預覽 思源黑體 15px；介面 Segoe UI 12.5px",
+      "palette": ["#16171A", "#1D1F23", "#E4E2DC", "#E6A23C", "#2E3137"],
+      "traits": ["工具列只用圖示", "模式切換為帶圖示的分段按鈕", "分頁放在編輯區頂端", "預覽區有同步捲動標示", "密度高、像程式編輯器"]
+    },
+    {
+      "id": "c-sheets",
+      "source": "c-sheets.html",
+      "name": "C 雙紙並排",
+      "concept": "兩張紙並排放在淺綠灰的桌面上：左邊寫、右邊看，開著的檔案像一疊紙排在左側。",
+      "typography": "編輯 思源黑體 15.5px（比例字、淡化 md 符號）；預覽 思源黑體 16px",
+      "palette": ["#E9EEEB", "#FFFFFF", "#1D2622", "#1E5B47", "#E3EFE9"],
+      "traits": ["工具列為膠囊按鈕", "模式切換為滑塊式", "開啟中的檔案改放左側直列", "編輯與預覽是兩張圓角紙", "沒有行號、偏寫作感"]
+    }
+  ]
+}

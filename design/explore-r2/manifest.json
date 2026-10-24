@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "lang": "zh",
+  "round": "02",
+  "nativeViewport": "1440x900",
+  "candidates": [
+    {
+      "id": "b2-dark",
+      "source": "b2-dark.html",
+      "name": "B2 石墨工作台・暗色",
+      "concept": "深夜寫作的檯燈：深灰石墨底，琥珀色只亮在游標、標題和目前的模式上。模式切換只用圖示，滑過顯示名稱與快捷鍵。",
+      "typography": "編輯 Ubuntu Mono 15px；預覽 思源黑體 15px；介面 Segoe UI 12.5px",
+      "palette": ["#16171A", "#1D1F23", "#E4E2DC", "#E6A23C", "#2E3137"],
+      "traits": ["模式圖示：線條＝原始碼，實心塊＝渲染結果", "右上角淺色/暗色切換", "畫面中的提示框是滑鼠停在「僅編輯」上的樣子"]
+    },
+    {
+      "id": "b2-light",
+      "source": "b2-light.html",
+      "name": "B2 石墨工作台・淺色",
+      "concept": "同一套版面的白天版：暖灰底、白色編輯區，琥珀加深成可讀的赭色。",
+      "typography": "與暗色相同",
+      "palette": ["#F3F2EE", "#FFFFFF", "#1F2023", "#995C0B", "#DEDCD5"],
+      "traits": ["版面、圖示、間距與暗色完全一致", "只換一組顏色變數"]
+    }
+  ]
+}
