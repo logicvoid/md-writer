@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { StatusBar } from "./app/StatusBar";
 import { TopBar } from "./app/TopBar";
+import { Dialogs } from "./dialogs/Dialogs";
 import sample from "./dev/sample.md?raw";
 import { Editor, type ScrollRequest } from "./editor/Editor";
 import { createEditorState } from "./editor/extensions";
@@ -75,6 +76,7 @@ export default function App() {
         words={countWords(state.doc.toString())}
         lineEnding="crlf"
       />
+      <Dialogs />
     </div>
   );
 }
