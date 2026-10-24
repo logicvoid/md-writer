@@ -5,6 +5,8 @@ type Mermaid = typeof import("mermaid").default;
 const MAX_CACHE = 100;
 // theme + NUL + source → rendered SVG. Map keeps insertion order, so the first key is the oldest.
 const cache = new Map<string, string>();
+// What each placeholder currently shows, so reused preview blocks are left alone.
+const shown = new WeakMap<Element, string>();
 let mermaidPromise: Promise<Mermaid> | null = null;
 let initializedFor: Theme | null = null;
 let seq = 0;
@@ -47,9 +49,12 @@ export async function renderMermaidBlocks(root: HTMLElement, theme: Theme): Prom
   for (const el of blocks) {
     const source = decodeURIComponent(el.dataset.source ?? "");
     const key = `${theme}\u0000${source}`;
+    if (shown.get(el) === key) continue;
     const hit = cache.get(key);
-    if (hit !== undefined) el.innerHTML = hit;
-    else pending.push({ el, source, key });
+    if (hit !== undefined) {
+      el.innerHTML = hit;
+      shown.set(el, key);
+    } else pending.push({ el, source, key });
   }
   if (!pending.length) return;
 
@@ -71,6 +76,7 @@ export async function renderMermaidBlocks(root: HTMLElement, theme: Theme): Prom
       const { svg } = await mermaid.render(id, source);
       remember(key, svg);
       el.innerHTML = svg;
+      shown.set(el, key);
     } catch (err) {
       showError(el, err);
       // On a parse error mermaid leaves its temporary container in <body>.

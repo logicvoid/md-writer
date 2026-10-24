@@ -26,6 +26,16 @@ test("same source is rendered once across updates", async () => {
   expect(root.querySelector("svg")).not.toBeNull();
 });
 
+test("diagrams already showing for this theme are not touched again", async () => {
+  root.innerHTML = block("flowchart LR\n A-->B");
+  await renderMermaidBlocks(root, "dark");
+  const svg = root.querySelector("svg");
+  await renderMermaidBlocks(root, "dark");
+  expect(root.querySelector("svg")).toBe(svg);
+  await renderMermaidBlocks(root, "light");
+  expect(root.querySelector("svg")).not.toBe(svg);
+});
+
 test("theme change re-renders with the new mermaid theme", async () => {
   root.innerHTML = block("flowchart LR\n A-->B");
   await renderMermaidBlocks(root, "dark");

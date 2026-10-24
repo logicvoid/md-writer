@@ -3,7 +3,8 @@ import type { ScrollRequest } from "../editor/Editor";
 import { allowAssetFiles, openExternal, toAssetUrl } from "../files/fileApi";
 import { useUi } from "../ui/uiStore";
 import { renderMermaidBlocks } from "./mermaid";
-import { renderMarkdown } from "./render";
+import { dedupeHeadingIds, patchBlocks, splitBlocks } from "./blocks";
+import { renderBlock } from "./render";
 import { createScrollGuard, lineToOffset, offsetToLine, type Anchor } from "./scrollSync";
 import "./Preview.css";
 
@@ -24,7 +25,8 @@ const allowedImages = new Set<string>();
 
 /** Local images arrive without src; allow exactly those files, then point src at them. */
 async function loadLocalImages(root: HTMLElement) {
-  const imgs = [...root.querySelectorAll<HTMLImageElement>("img[data-path]")];
+  // Reused blocks already have their src; only new ones need work.
+  const imgs = [...root.querySelectorAll<HTMLImageElement>("img[data-path]:not([src])")];
   const fresh = [...new Set(imgs.map((i) => i.dataset.path!))].filter((p) => !allowedImages.has(p));
   if (fresh.length) {
     try {
@@ -41,7 +43,8 @@ function collectAnchors(scroller: HTMLElement): Anchor[] {
   const base = scroller.getBoundingClientRect().top - scroller.scrollTop;
   const out: Anchor[] = [];
   for (const el of scroller.querySelectorAll<HTMLElement>("[data-line]")) {
-    const line = Number(el.dataset.line);
+    // data-line is relative to its block; the block knows where it starts.
+    const line = Number(el.dataset.line) + Number(el.closest<HTMLElement>(".blk")?.dataset.start ?? 0);
     const top = el.getBoundingClientRect().top - base;
     const prev = out[out.length - 1];
     // Keep the list monotonic; nested blocks can repeat or go backwards.
@@ -61,6 +64,7 @@ export function Preview({ docKey, text, baseDir, scrollRequest, onTopLine }: Pro
   const anchors = useRef<Anchor[] | null>(null);
   const lastKey = useRef(docKey);
   const frame = useRef(0);
+  const generation = useRef(0);
   const latest = useRef({ text, baseDir, theme, onTopLine });
   latest.current = { text, baseDir, theme, onTopLine };
 
@@ -69,11 +73,18 @@ export function Preview({ docKey, text, baseDir, scrollRequest, onTopLine }: Pro
   };
   const getAnchors = () => (anchors.current ??= scroller.current ? collectAnchors(scroller.current) : []);
 
-  const paint = () => {
+  // Only changed blocks are rendered; a newer paint cancels one still in progress.
+  const paint = async () => {
     const { text, baseDir, theme } = latest.current;
     const root = doc.current;
     if (!root) return;
-    root.innerHTML = renderMarkdown(text, { baseDir });
+    const mine = ++generation.current;
+    const { blocks, env } = splitBlocks(text, baseDir ?? "");
+    const result = await patchBlocks(root, blocks, (b) => renderBlock(b.src, { baseDir, env }), {
+      shouldAbort: () => generation.current !== mine,
+    });
+    if (!result.completed) return;
+    dedupeHeadingIds(root);
     invalidate();
     void loadLocalImages(root);
     void renderMermaidBlocks(root, theme).then(invalidate, invalidate);
@@ -83,10 +94,10 @@ export function Preview({ docKey, text, baseDir, scrollRequest, onTopLine }: Pro
   useLayoutEffect(() => {
     if (lastKey.current !== docKey || !doc.current?.hasChildNodes()) {
       lastKey.current = docKey;
-      paint();
+      void paint();
       return;
     }
-    const t = setTimeout(paint, DEBOUNCE_MS);
+    const t = setTimeout(() => void paint(), DEBOUNCE_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, baseDir, docKey]);

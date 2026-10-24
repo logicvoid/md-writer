@@ -59,6 +59,8 @@ md.core.ruler.push("line_and_ids", (state) => {
       const n = (seen.get(base) ?? 0) + 1;
       seen.set(base, n);
       tok.attrSet("id", n === 1 ? base : `${base}-${n}`);
+      // Kept so ids can be re-numbered across separately rendered blocks.
+      tok.attrSet("data-slug", base);
     }
   });
 });
@@ -139,12 +141,26 @@ const FORBID_TAGS = ["style", "form", "button", "select", "textarea", "area"];
 
 const ALLOWED_URI = /^(?:(?:https?|mailto|tel|asset):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i;
 
-export function renderMarkdown(source: string, opts: RenderOptions): string {
-  current = opts;
-  const html = md.render(wrapBareImagePaths(source));
+function sanitize(html: string): string {
   return DOMPurify.sanitize(html, {
-    ADD_ATTR: ["data-line", "data-source", "data-path"],
+    ADD_ATTR: ["data-line", "data-source", "data-path", "data-slug"],
     FORBID_TAGS,
     ALLOWED_URI_REGEXP: ALLOWED_URI,
   });
 }
+
+export function renderMarkdown(source: string, opts: RenderOptions): string {
+  current = opts;
+  return sanitize(md.render(wrapBareImagePaths(source)));
+}
+
+/**
+ * Renders one top-level block on its own. `env` carries the whole document's link
+ * reference definitions; data-line values are relative to the block's first line.
+ */
+export function renderBlock(source: string, opts: RenderOptions & { env?: Parameters<typeof md.render>[1] }): string {
+  current = opts;
+  return sanitize(md.render(wrapBareImagePaths(source), { references: opts.env?.references }));
+}
+
+export { wrapBareImagePaths };
