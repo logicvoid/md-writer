@@ -1,12 +1,19 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { StatusBar } from "./app/StatusBar";
 import { TopBar } from "./app/TopBar";
+import sample from "./dev/sample.md?raw";
+import { Editor } from "./editor/Editor";
+import { createEditorState } from "./editor/extensions";
 import { Workspace } from "./layout/Workspace";
+import { countWords } from "./lib/wordCount";
 import { loadSettings, saveSettings } from "./settings/settings";
 import { registerShortcuts } from "./shortcuts";
 import { subscribeUiPersistence, useUi } from "./ui/uiStore";
 
 export default function App() {
+  const [state, setState] = useState(() => createEditorState(sample));
+  const [cursor, setCursor] = useState({ line: 1, col: 1 });
+
   useEffect(() => {
     let off = () => {};
     let cancelled = false;
@@ -34,8 +41,27 @@ export default function App() {
   return (
     <div className="app">
       <TopBar onOpen={() => {}} onSave={() => {}} recentSlot={null} />
-      <Workspace tabBar={null} editor={null} preview={null} previewHeaderExtra={null} />
-      <StatusBar dirty={false} line={1} col={1} words={0} lineEnding="crlf" />
+      <Workspace
+        tabBar={null}
+        editor={
+          <Editor
+            state={state}
+            onState={setState}
+            onCursor={(line, col) => setCursor({ line, col })}
+            scrollTop={0}
+            onScroll={() => {}}
+          />
+        }
+        preview={null}
+        previewHeaderExtra={null}
+      />
+      <StatusBar
+        dirty={false}
+        line={cursor.line}
+        col={cursor.col}
+        words={countWords(state.doc.toString())}
+        lineEnding="crlf"
+      />
     </div>
   );
 }
