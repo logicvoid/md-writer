@@ -1,0 +1,54 @@
+.preview-scroll { flex: 1; min-height: 0; overflow: auto; user-select: text; }
+.mode-preview .doc { margin: 0 auto; }
+
+.doc { padding: 24px 40px 48px; font: 15px/1.8 var(--ui); color: var(--tx); max-width: 760px; }
+.doc > :first-child { margin-top: 0; }
+.doc h1, .doc h2, .doc h3, .doc h4, .doc h5, .doc h6 { color: var(--tx-strong); line-height: 1.35; }
+.doc h1 { font-size: 26px; margin: 0 0 12px; font-weight: 700; }
+.doc h2 { font-size: 18px; margin: 22px 0 8px; font-weight: 600; }
+.doc h3 { font-size: 16px; margin: 18px 0 6px; font-weight: 600; }
+.doc h4, .doc h5, .doc h6 { font-size: 15px; margin: 16px 0 6px; font-weight: 600; }
+.doc p { margin-bottom: 10px; color: var(--tx-body); }
+.doc strong { color: var(--tx-strong); }
+.doc em { color: var(--em); }
+.doc a { color: var(--blue); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.doc ul, .doc ol { padding-left: 20px; margin-bottom: 10px; color: var(--tx-body); }
+.doc li::marker { color: var(--amber); }
+.doc li > ul, .doc li > ol { margin-bottom: 0; }
+.doc li.task-list-item { list-style: none; margin-left: -20px; }
+.doc .task-list-item-checkbox { width: 13px; height: 13px; margin-right: 8px; vertical-align: -1px; accent-color: var(--amber); }
+.doc blockquote { background: var(--bg-2); border-radius: 6px; padding: 8px 14px; margin: 10px 0; color: var(--tx-2); }
+:root[data-theme="light"] .doc blockquote { background: var(--bg-3); }
+.doc blockquote p { margin: 0; color: var(--tx-2); }
+.doc hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+.doc code { font: 0.92em var(--mono); background: var(--bg-3); border-radius: 4px; padding: 1px 5px; }
+.doc pre {
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px;
+  font: 14px/1.6 var(--mono); margin: 6px 0 14px; overflow: auto; color: var(--code);
+}
+.doc pre code { background: none; padding: 0; font: inherit; }
+.doc table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 6px 0 16px; }
+.doc th { text-align: left; font-weight: 600; color: var(--tx-2); border-bottom: 1px solid var(--line); padding: 6px 10px 6px 0; }
+.doc td { border-bottom: 1px solid var(--line); padding: 6px 10px 6px 0; color: var(--tx-body); }
+.doc img { max-width: 100%; }
+.doc img.img-unresolved {
+  display: inline-block; min-width: 120px; min-height: 60px; border: 1px dashed var(--line); border-radius: 6px;
+}
+.doc .mermaid-block { margin: 6px 0 14px; }
+.doc .mermaid-block svg { max-width: 100%; height: auto; }
+.doc .mermaid-error {
+  border: 1px solid var(--danger); border-radius: 6px; padding: 8px 12px;
+  font: 13px/1.6 var(--mono); color: var(--tx-2); white-space: pre-wrap;
+}
+
+/* highlight.js tokens, same palette as the editor */
+.hljs-keyword, .hljs-selector-tag, .hljs-built_in { color: var(--amber-tx); }
+.hljs-title, .hljs-title.function_, .hljs-function .hljs-title { color: var(--blue); }
+.hljs-type, .hljs-string, .hljs-title.class_, .hljs-attr { color: var(--sage); }
+.hljs-comment, .hljs-meta, .hljs-punctuation { color: var(--mark); }
+.hljs-number, .hljs-literal { color: var(--em); }
+
+.sync { display: flex; align-items: center; gap: 6px; color: var(--tx-3); font-size: 12px; height: 24px; padding: 0 6px; border-radius: 5px; }
+.sync:hover { background: var(--bg-3); color: var(--tx); }
+.sync i { width: 6px; height: 6px; border-radius: 50%; background: var(--no); }
+.sync.on i { background: var(--ok); }

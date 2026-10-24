@@ -32,7 +32,11 @@ test("theme change re-renders with the new mermaid theme", async () => {
   root.innerHTML = block("flowchart LR\n A-->B");
   await renderMermaidBlocks(root, "light");
   expect(mock.render).toHaveBeenCalledTimes(2);
-  expect(mock.initialize).toHaveBeenLastCalledWith(expect.objectContaining({ theme: "default", securityLevel: "strict" }));
+  expect(mock.initialize).toHaveBeenLastCalledWith(expect.objectContaining({
+      theme: "base",
+      securityLevel: "strict",
+      themeVariables: expect.objectContaining({ darkMode: false, primaryBorderColor: "#d8942f" }),
+    }));
 });
 
 test("syntax error shows inline error and other blocks still render", async () => {

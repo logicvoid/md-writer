@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { StatusBar } from "./app/StatusBar";
 import { TopBar } from "./app/TopBar";
 import sample from "./dev/sample.md?raw";
-import { Editor } from "./editor/Editor";
+import { Editor, type ScrollRequest } from "./editor/Editor";
 import { createEditorState } from "./editor/extensions";
 import { Workspace } from "./layout/Workspace";
 import { countWords } from "./lib/wordCount";
+import { Preview, SyncScrollToggle } from "./preview/Preview";
 import { loadSettings, saveSettings } from "./settings/settings";
 import { registerShortcuts } from "./shortcuts";
 import { subscribeUiPersistence, useUi } from "./ui/uiStore";
@@ -13,6 +14,9 @@ import { subscribeUiPersistence, useUi } from "./ui/uiStore";
 export default function App() {
   const [state, setState] = useState(() => createEditorState(sample));
   const [cursor, setCursor] = useState({ line: 1, col: 1 });
+  const [previewReq, setPreviewReq] = useState<ScrollRequest>();
+  const [editorReq, setEditorReq] = useState<ScrollRequest>();
+  const syncScroll = useUi((s) => s.syncScroll);
 
   useEffect(() => {
     let off = () => {};
@@ -49,11 +53,20 @@ export default function App() {
             onState={setState}
             onCursor={(line, col) => setCursor({ line, col })}
             scrollTop={0}
-            onScroll={() => {}}
+            onScroll={(_top, line) => syncScroll && setPreviewReq({ line, id: Date.now() })}
+            scrollRequest={editorReq}
           />
         }
-        preview={null}
-        previewHeaderExtra={null}
+        preview={
+          <Preview
+            docKey="sample"
+            text={state.doc.toString()}
+            baseDir={null}
+            scrollRequest={previewReq}
+            onTopLine={(line) => setEditorReq({ line, id: Date.now() })}
+          />
+        }
+        previewHeaderExtra={<SyncScrollToggle />}
       />
       <StatusBar
         dirty={false}

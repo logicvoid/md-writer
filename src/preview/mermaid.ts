@@ -58,8 +58,9 @@ export async function renderMermaidBlocks(root: HTMLElement, theme: Theme): Prom
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: "strict",
-      theme: theme === "dark" ? "dark" : "default",
-      themeVariables: THEME_VARS[theme],
+      // Only the "base" theme honours themeVariables.
+      theme: "base",
+      themeVariables: { ...THEME_VARS[theme], darkMode: theme === "dark" },
     });
     initializedFor = theme;
   }
