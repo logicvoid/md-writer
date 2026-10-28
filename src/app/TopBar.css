@@ -8,11 +8,7 @@
   background: var(--bg);
 }
 .bar .left { display: flex; align-items: center; gap: 4px; height: 100%; min-width: 0; }
-.bar .logo {
-  width: 26px; height: 26px; border-radius: 6px; flex: none;
-  background: var(--amber); color: var(--on-amber);
-  font: 700 12px/26px var(--mono); text-align: center; margin-right: 8px;
-}
+.bar .logo { width: 26px; height: 26px; flex: none; margin-right: 8px; }
 .bar svg.i { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .bar .ib { width: 32px; height: 30px; display: grid; place-items: center; border-radius: 6px; color: var(--tx-2); flex: none; }
 .bar .ib:hover { background: var(--bg-3); color: var(--tx); }
