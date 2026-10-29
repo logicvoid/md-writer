@@ -13,11 +13,16 @@ const base = EditorView.theme({
   ".cm-line": { padding: "0 24px 0 0" },
   ".cm-gutters": { backgroundColor: "var(--bg-2)", color: "var(--no)", border: "none" },
   ".cm-lineNumbers .cm-gutterElement": { minWidth: "50px", padding: "0 18px 0 0", textAlign: "right" },
-  ".cm-activeLine": { backgroundColor: "var(--cur)" },
+  // Translucent: the selection layer sits below the lines, so an opaque fill would hide it on the cursor's line.
+  ".cm-activeLine": { backgroundColor: "color-mix(in srgb, var(--amber) 9%, transparent)" },
   ".cm-activeLineGutter": { backgroundColor: "var(--cur)", color: "var(--amber-tx)" },
   ".cm-cursor, .cm-dropCursor": { borderLeft: "2px solid var(--amber)" },
-  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection":
-    { backgroundColor: "var(--amber-dim)" },
+  // Unfocused selection stays visible but quieter; focused is the strongest highlight.
+  ".cm-selectionBackground": { backgroundColor: "color-mix(in srgb, var(--amber) 22%, transparent)" },
+  "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, ::selection":
+    { backgroundColor: "color-mix(in srgb, var(--amber) 42%, transparent)" },
+  // Other occurrences of the selected text: weaker than the selection itself.
+  ".cm-selectionMatch": { backgroundColor: "color-mix(in srgb, var(--amber) 16%, transparent)" },
   ".cm-searchMatch": { backgroundColor: "var(--amber-dim)", outline: "1px solid var(--amber)" },
   ".cm-panels": { backgroundColor: "var(--bg)", color: "var(--tx)", borderColor: "var(--line)" },
   ".cm-panels.cm-panels-top": { borderBottom: "1px solid var(--line)" },
